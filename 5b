@@ -1,0 +1,131 @@
+CLIENT.C
+
+#include <stdio.h>
+
+#include <stdlib.h>
+
+#include <unistd.h>
+
+#include <sys/types.h>
+
+#include <sys/socket.h>
+
+#include <arpa/inet.h>
+
+#include <pthread.h>
+
+int sockfd;
+
+int m, n;
+
+int seq = -1; // sequence number
+
+int ack = 0;
+
+void *senddata(void *arg)
+
+{
+
+char ch = 'd';
+
+while (1)
+
+{
+
+seq++;
+
+write(sockfd, &ch, 1);
+
+write(sockfd, &seq, 1);
+
+printf("Send data %d\n", seq);
+
+sleep(1);
+
+}
+
+}
+
+void *receivedata(void *arg)
+
+{
+
+char ca;
+
+while (1)
+
+{
+
+n = read(sockfd, &ca, 1);
+
+m = read(sockfd, &ack, 1);
+
+if (n <= 0 || m <= 0)
+
+continue;
+
+if (ca == 'a')
+
+{
+
+printf("Ack %d received\n", ack);
+
+}
+
+else if (ca == 'c')
+
+{
+
+printf("Go-Back-N: Sending again from %d\n", ack);
+
+seq = ack - 1;
+
+}
+
+sleep(1);}
+
+}
+
+int main()
+
+{
+
+pthread_t send_thread, recv_thread;
+
+struct sockaddr_in cliaddr;
+
+cliaddr.sin_family = AF_INET;
+
+cliaddr.sin_addr.s_addr = inet_addr("127.0.0.1");
+
+cliaddr.sin_port = htons(8084);
+
+sockfd = socket(AF_INET, SOCK_STREAM, 0);
+
+if (sockfd < 0)
+
+{
+
+perror("Socket creation failed");
+
+exit(1);
+
+}
+
+connect(sockfd, (struct sockaddr *)&cliaddr, sizeof(cliaddr));
+
+printf("Connecting to server...\n");
+
+pthread_create(&send_thread, NULL, senddata, NULL);
+
+pthread_create(&recv_thread, NULL, receivedata, NULL);
+
+pthread_join(send_thread, NULL);
+
+pthread_join(recv_thread, NULL);
+
+close(sockfd);
+
+return 0;
+
+}
