@@ -1,0 +1,124 @@
+SERVER.C
+
+#include <stdio.h>
+
+#include <stdlib.h>
+
+#include <unistd.h>
+
+#include <sys/types.h>
+
+#include <sys/socket.h>
+
+#include <arpa/inet.h>
+
+#include <time.h>
+
+int main(){
+
+int sockfd, newsockfd;
+
+int g = 0, n, m, p = 0, f = -1, k;
+
+char ca = 'a', can = 'c', ch;
+
+struct sockaddr_in serv_addr, cli_addr;
+
+socklen_t clilen;
+
+srand(time(NULL)); // seed random
+
+serv_addr.sin_family = AF_INET;
+serv_addr.sin_addr.s_addr =
+
+htonl(INADDR_ANY);
+
+serv_addr.sin_port = htons(8084);
+
+sockfd = socket(AF_INET, SOCK_STREAM,
+
+0);
+
+bind(sockfd, (struct sockaddr
+
+*)&serv_addr, sizeof(serv_addr));
+
+listen(sockfd, 5);
+
+printf("Server is waiting...\n");
+
+clilen = sizeof(cli_addr);
+
+newsockfd = accept(sockfd, (struct
+
+sockaddr *)&cli_addr, &clilen);
+
+while (1){
+
+n = read(newsockfd, &ch, 1);
+
+m = read(newsockfd, &g, 1);
+
+if (n <= 0 || m <= 0)
+
+continue;
+
+if (ch == 'd'){
+
+k = rand();
+
+/* Simulate corruption */
+
+if (k % 3 == 0){
+
+if (g == f + 1){
+
+printf("Data %d corrupted\n", g);
+
+write(newsockfd, &can, 1);
+
+write(newsockfd, &g, 1);
+
+}
+
+else{
+
+printf("Discarded data %d\n", g);
+
+}}
+
+else{
+
+p = f + 1;
+
+if (g == p){
+
+printf("Data %d received\n", g);
+
+write(newsockfd, &ca, 1);
+
+write(newsockfd, &g, 1);
+
+printf("Data %d acknowledged\n", g);
+
+f = g;
+
+}
+
+else{
+
+printf("Discarded data %d\n", g);
+
+}
+
+}
+
+sleep(2);
+
+}
+
+}
+
+}
+
+Make me understand this code
